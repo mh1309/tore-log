@@ -1,4 +1,8 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}</style></head><body>
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>トレログ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -82,8 +86,14 @@
     * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
   }
 
+  :root { color-scheme: light dark; }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  img { max-width: 100%; }
+
   html, body {
     margin: 0;
+    padding: 0;
     background: var(--bg);
     color: var(--text);
     font-family: var(--font-body);
@@ -92,6 +102,7 @@
   }
 
   body {
+    font-size: 14px;
     min-height: 100dvh;
     display: flex;
     justify-content: center;
@@ -146,7 +157,7 @@
     font-weight: 600;
   }
   .stopwatch-reset-btn {
-    width: 34px; height: 34px;
+    width: 44px; height: 44px;
     border-radius: 999px;
     color: var(--text-tertiary);
     font-size: 1rem;
@@ -203,7 +214,7 @@
     box-shadow: var(--shadow);
   }
   .date-nav-btn {
-    width: 40px; height: 40px;
+    width: 44px; height: 44px;
     display: flex; align-items: center; justify-content: center;
     border-radius: 10px;
     font-size: 1.1rem;
@@ -334,7 +345,7 @@
     background: var(--surface-2);
     border-radius: 10px;
     padding: 10px 12px;
-    font-size: 0.85rem;
+    font-size: 1rem; /* 16px未満だとiOSがフォーカス時にズームする */
     color: var(--text);
     font-family: var(--font-body);
   }
@@ -385,7 +396,11 @@
     color: var(--accent2);
     font-size: 0.82rem;
     font-weight: 600;
-    padding: 6px 2px;
+    min-height: 44px;
+    padding: 6px 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .btn-danger {
@@ -437,7 +452,7 @@
     font-family: var(--font-mono);
   }
   .set-row-del {
-    width: 34px; height: 34px;
+    width: 44px; height: 44px;
     border-radius: 8px;
     color: var(--text-tertiary);
     font-size: 1.1rem;
@@ -578,11 +593,18 @@
     font-variant-numeric: tabular-nums;
   }
   .day-set-chip button {
-    width: 24px; height: 24px;
+    position: relative;
+    width: 28px; height: 28px;
     color: var(--text-tertiary);
     font-size: 0.85rem;
     display: flex; align-items: center; justify-content: center;
     flex: 0 0 auto;
+  }
+  /* 見た目は小さいまま、タップできる範囲だけ44px四方に広げる */
+  .day-set-chip button::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
   }
   .day-memo-list { display: flex; flex-direction: column; gap: 2px; }
   .day-memo-item {
@@ -665,7 +687,7 @@
   .calendar-month-label { font-family: var(--font-display); font-weight: 600; font-size: 0.95rem; display: inline-flex; align-items: center; gap: 3px; }
   .calendar-month-caret { font-size: 0.75rem; color: var(--text-tertiary); }
   .calendar-nav-btn {
-    width: 32px; height: 32px;
+    width: 44px; height: 44px;
     border-radius: 8px;
     color: var(--text-secondary);
     display: flex; align-items: center; justify-content: center;
@@ -932,7 +954,7 @@
   .ex-row.is-reordering { padding: 8px 10px 8px 16px; }
   .reorder-btns { display: flex; gap: 6px; flex: 0 0 auto; }
   .reorder-btn {
-    width: 40px; height: 40px;
+    width: 44px; height: 44px;
     border-radius: 10px;
     background: var(--surface-2);
     color: var(--text-secondary);
@@ -943,7 +965,7 @@
   .reorder-btn:disabled { opacity: 0.3; }
   .custom-step-row { display: flex; align-items: center; gap: 8px; }
   .custom-step-label { font-size: 0.78rem; color: var(--text-secondary); white-space: nowrap; }
-  .settings-card .custom-step-input { flex: 1; min-width: 0; height: 41px; padding: 0 12px; font-size: 0.9rem; font-family: var(--font-mono); }
+  .settings-card .custom-step-input { flex: 1; min-width: 0; height: 41px; padding: 0 12px; font-size: 1rem; font-family: var(--font-mono); }
   .btn-text-danger { color: var(--danger); align-self: center; font-size: 0.76rem; font-weight: 500; }
   .btn-danger:disabled { opacity: 0.35; cursor: not-allowed; }
   .hide-note { text-align: center; font-size: 0.74rem; color: var(--text-tertiary); margin-top: -8px; }
@@ -1035,11 +1057,99 @@
     border-radius: 10px;
     color: var(--text-tertiary);
   }
-  .tab-btn .tab-icon { font-size: 1.05rem; line-height: 1; }
+  .tab-btn .tab-icon {
+    width: 24px; height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .tab-btn.is-active .tab-icon { stroke-width: 2.2; }
   .tab-btn .tab-text { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.02em; }
   .tab-btn.is-active { color: var(--accent); }
   .tab-btn:active { background: var(--surface-2); }
+
+  /* ---------- swipe gestures ---------- */
+  .app { overflow-x: clip; }
+
+  /* シートを下にスワイプして閉じる */
+  .modal-sheet { touch-action: none; }
+  .modal-grabber {
+    width: 38px; height: 5px;
+    border-radius: 3px;
+    background: var(--surface-3);
+    align-self: center;
+    margin: -12px 0 -4px;
+    flex: 0 0 auto;
+  }
+  .modal-sheet.is-settling { transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .modal-overlay.is-settling { transition: background-color 0.22s ease; }
+
+  /* 詳細画面で左端からスワイプして戻る */
+  #view.is-swiping {
+    position: relative;
+    z-index: 2;
+    background: var(--bg);
+    box-shadow: -6px 0 20px rgba(0, 0, 0, 0.14);
+  }
+  #view.is-settling { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .swipe-underlay {
+    position: fixed;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+  }
+  .swipe-underlay main { overflow: hidden; }
+  .swipe-underlay main.is-settling { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .swipe-underlay-dim { position: absolute; inset: 0; background: #000; opacity: 0.12; }
+  .swipe-underlay-dim.is-settling { transition: opacity 0.25s ease; }
+
+  /* セットの行を左にスワイプして削除 */
+  .set-row.swipe-row { position: relative; overflow: hidden; padding: 0; gap: 0; }
+  .swipe-row-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+    background: var(--surface);
+    touch-action: pan-y;
+  }
+  .swipe-row-content.is-settling { transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .swipe-row-action {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 24px;
+    background: var(--danger);
+    color: var(--danger-ink);
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  /* 元に戻すボタン付きのトースト */
+  .toast.has-action { display: flex; align-items: center; gap: 14px; padding: 6px 8px 6px 20px; }
+  .toast-action {
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .toast-action:active { background: rgba(255, 255, 255, 0.3); }
 </style>
+</head>
+<body>
 
 <div class="app">
   <header class="topbar">
@@ -1058,19 +1168,19 @@
   <main id="view"></main>
   <nav class="tabbar" id="tabbar">
     <button class="tab-btn" data-action="select-tab" data-tab="log">
-      <span class="tab-icon">＋</span><span class="tab-text">記録</span>
+      <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/></svg><span class="tab-text">記録</span>
     </button>
     <button class="tab-btn" data-action="select-tab" data-tab="history">
-      <span class="tab-icon">▤</span><span class="tab-text">履歴</span>
+      <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="tab-text">履歴</span>
     </button>
     <button class="tab-btn" data-action="select-tab" data-tab="stats">
-      <span class="tab-icon">▦</span><span class="tab-text">統計</span>
+      <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5h16M7 20.5v-6M12 20.5V5.5M17 20.5v-10"/></svg><span class="tab-text">統計</span>
     </button>
     <button class="tab-btn" data-action="select-tab" data-tab="bodyweight">
-      <span class="tab-icon">◎</span><span class="tab-text">体重</span>
+      <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M7.5 11a5 5 0 0 1 9 0M12 12.5l2-3"/></svg><span class="tab-text">体重</span>
     </button>
     <button class="tab-btn" data-action="select-tab" data-tab="exercises">
-      <span class="tab-icon">▲</span><span class="tab-text">種目</span>
+      <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5v5M6.5 7v10M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg><span class="tab-text">種目</span>
     </button>
   </nav>
 </div>
@@ -1463,17 +1573,81 @@
 
   var toastTimer = null;
 
+  var toastActionInfo = null; // { label, action }
+
   function renderToast() {
     var root = document.getElementById("toast-root");
     if (!root) return;
-    root.innerHTML = ui.toast ? '<div class="toast">' + escapeHtml(ui.toast) + '</div>' : "";
+    if (!ui.toast) { root.innerHTML = ""; return; }
+    if (toastActionInfo) {
+      root.innerHTML = '<div class="toast has-action"><span>' + escapeHtml(ui.toast) + '</span><button class="toast-action" data-action="' + toastActionInfo.action + '">' + escapeHtml(toastActionInfo.label) + '</button></div>';
+    } else {
+      root.innerHTML = '<div class="toast">' + escapeHtml(ui.toast) + '</div>';
+    }
   }
 
-  function showToast(msg) {
+  // actionInfo を渡すと、トーストにボタンが付き、表示時間が少し長くなる
+  function showToast(msg, actionInfo) {
     ui.toast = msg;
+    toastActionInfo = actionInfo || null;
     renderToast();
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { ui.toast = null; renderToast(); }, 2600);
+    toastTimer = setTimeout(function () {
+      ui.toast = null;
+      toastActionInfo = null;
+      lastUndo = null;
+      renderToast();
+    }, actionInfo ? 4500 : 2600);
+  }
+
+  /* ---------------- delete with undo (sets / body weights) ---------------- */
+
+  var lastUndo = null; // 「元に戻す」を押したときに呼ぶ関数
+
+  function showUndoToast(msg, undoFn) {
+    showToast(msg, { label: "元に戻す", action: "undo-delete" });
+    lastUndo = undoFn;
+  }
+
+  function runUndo() {
+    if (!lastUndo) return;
+    var fn = lastUndo;
+    lastUndo = null;
+    fn();
+    saveState();
+    render();
+    showToast("元に戻しました");
+  }
+
+  function deleteSetWithUndo(id) {
+    var idx = -1;
+    for (var i = 0; i < state.sets.length; i++) { if (state.sets[i].id === id) { idx = i; break; } }
+    if (idx < 0) return;
+    var removed = state.sets.splice(idx, 1)[0];
+    saveState();
+    ui.modal = null;
+    render();
+    showUndoToast("セットを削除しました", function () {
+      state.sets.splice(Math.min(idx, state.sets.length), 0, removed);
+    });
+  }
+
+  function deleteBodyWeightWithUndo(date) {
+    var idx = -1;
+    for (var i = 0; i < state.bodyWeights.length; i++) { if (state.bodyWeights[i].date === date) { idx = i; break; } }
+    if (idx < 0) return;
+    var removed = state.bodyWeights.splice(idx, 1)[0];
+    saveState();
+    ui.chartTooltipIndex.bw = null;
+    if (date === ui.bwDate) primeBodyWeightEntry();
+    ui.modal = null;
+    render();
+    showUndoToast("体重の記録を削除しました", function () {
+      if (bodyWeightOn(removed.date)) return; // 同じ日の記録がもう入っていたら戻さない
+      state.bodyWeights.splice(Math.min(idx, state.bodyWeights.length), 0, removed);
+      ui.chartTooltipIndex.bw = null;
+      if (removed.date === ui.bwDate) primeBodyWeightEntry();
+    });
   }
 
   /* ---------------- render: log tab ---------------- */
@@ -1572,7 +1746,9 @@
       if (todays.length) {
         html += '<div class="set-list">';
         todays.forEach(function (s, i) {
-          html += '<div class="set-row">';
+          html += '<div class="set-row swipe-row">';
+          html += '<button class="swipe-row-action" data-action="swipe-delete-set" data-id="' + s.id + '" tabindex="-1">削除</button>';
+          html += '<div class="swipe-row-content">';
           html += '<div class="set-row-main">';
           html += '<span class="set-row-idx">' + (i + 1) + '</span>';
           html += '<button class="set-row-figure set-row-edit" data-action="open-edit-set" data-id="' + s.id + '">' + dispW(s.weight) + unitLabel() + '<span class="x">×</span>' + s.reps + '<span class="x">回</span><span class="edit-mark">✎</span></button>';
@@ -1580,10 +1756,10 @@
           html += '<button class="set-row-del" data-action="delete-set" data-id="' + s.id + '">×</button>';
           html += '</div>';
           if (s.memo) html += '<div class="set-row-memo">' + escapeHtml(s.memo) + '</div>';
-          html += '</div>';
+          html += '</div></div>';
         });
         html += '</div>';
-        html += '<div class="set-list-tip">セットをタップすると修正できます</div>';
+        html += '<div class="set-list-tip">タップで修正、左にスワイプで削除できます</div>';
       } else {
         html += '<div class="empty-state">この日はまだ' + escapeHtml(ex.name) + 'の記録がありません。</div>';
       }
@@ -2291,12 +2467,14 @@
     for (var i = all.length - 1; i >= 0; i--) {
       var b = all[i];
       var before = i > 0 ? all[i - 1] : null;
-      html += '<div class="set-row"><div class="set-row-main">';
+      html += '<div class="set-row swipe-row">';
+      html += '<button class="swipe-row-action" data-action="swipe-delete-bw" data-date="' + b.date + '" tabindex="-1">削除</button>';
+      html += '<div class="swipe-row-content"><div class="set-row-main">';
       html += '<span class="set-row-idx" style="width:auto;font-size:0.7rem;">' + formatDateShort(b.date) + '</span>';
       html += '<span class="set-row-figure">' + fmtBw(b.weight) + '<span class="x">' + unitLabel() + '</span></span>';
       html += '<span class="bw-row-diff">' + (before ? fmtBwDiff(b.weight - before.weight) : "") + '</span>';
       html += '<button class="set-row-del" data-action="bw-delete" data-date="' + b.date + '">×</button>';
-      html += '</div></div>';
+      html += '</div></div></div>';
     }
     html += '</div>';
     html += '</section>';
@@ -2312,6 +2490,7 @@
     var m = ui.modal;
     var html = '<div class="modal-overlay" data-action="modal-overlay">';
     html += '<div class="modal-sheet">';
+    html += '<div class="modal-grabber" aria-hidden="true"></div>';
 
     if (m.type === "addExercise") {
       html += '<div class="modal-title">種目を追加</div>';
@@ -2529,9 +2708,11 @@
       if (prevMaxE1rm !== null && newE1rm > prevMaxE1rm) showToast("自己ベスト更新！ " + dispW(newWeightKg) + unitLabel() + '×' + newReps + '回');
       else showToast("記録しました");
       render();
-    } else if (action === "delete-set") {
-      ui.modal = { type: "confirmDeleteSet", id: id };
-      renderModal();
+    } else if (action === "delete-set" || action === "swipe-delete-set") {
+      openSwipeRow = null;
+      deleteSetWithUndo(id);
+    } else if (action === "undo-delete") {
+      runUndo();
     } else if (action === "modal-confirm-delete-set") {
       state.sets = state.sets.filter(function (s) { return s.id !== id; });
       saveState();
@@ -2820,9 +3001,9 @@
       ui.bwRange = target.getAttribute("data-range");
       ui.chartTooltipIndex.bw = null;
       render();
-    } else if (action === "bw-delete") {
-      ui.modal = { type: "confirmDeleteBodyWeight", date: target.getAttribute("data-date") };
-      renderModal();
+    } else if (action === "bw-delete" || action === "swipe-delete-bw") {
+      openSwipeRow = null;
+      deleteBodyWeightWithUndo(target.getAttribute("data-date"));
     } else if (action === "modal-confirm-delete-bw") {
       var bwDelDate = target.getAttribute("data-date");
       state.bodyWeights = state.bodyWeights.filter(function (b) { return b.date !== bwDelDate; });
@@ -2837,6 +3018,293 @@
       render();
     }
   }
+
+  /* ---------------- swipe gestures ---------------- */
+
+  // ドラッグのあとに続けて来る click を無視するための時刻
+  var suppressClickUntil = 0;
+  document.addEventListener("click", function (e) {
+    if (Date.now() < suppressClickUntil) {
+      suppressClickUntil = 0;
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  }, true);
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  // transition を付けて最終位置へ動かし、終わったら done を呼ぶ
+  function settle(els, apply, done, ms) {
+    els.forEach(function (el) { if (el) el.classList.add("is-settling"); });
+    void document.body.offsetWidth; // transition を確実に効かせる
+    apply();
+    setTimeout(function () {
+      els.forEach(function (el) { if (el) el.classList.remove("is-settling"); });
+      if (done) done();
+    }, ms || 240);
+  }
+
+  /* --- 1. シートを下にスワイプして閉じる --- */
+
+  var sheetDrag = null;
+  var OVERLAY_ALPHA = 0.5;
+
+  document.addEventListener("pointerdown", function (e) {
+    if (e.button !== 0) return;
+    var sheet = e.target.closest && e.target.closest(".modal-sheet");
+    if (!sheet || sheetDrag) return;
+    if (e.target.closest("input, textarea, select")) return;
+    sheetDrag = { sheet: sheet, overlay: sheet.parentNode, pid: e.pointerId, x0: e.clientX, y0: e.clientY,
+      dy: 0, active: false, lastY: e.clientY, lastT: Date.now(), v: 0 };
+  });
+
+  document.addEventListener("pointermove", function (e) {
+    var d = sheetDrag;
+    if (!d || e.pointerId !== d.pid) return;
+    var dy = e.clientY - d.y0, dx = e.clientX - d.x0;
+    if (!d.active) {
+      if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
+      if (dy <= 0 || Math.abs(dx) > dy) { sheetDrag = null; return; } // 下向き以外は無視
+      d.active = true;
+      try { d.sheet.setPointerCapture(d.pid); } catch (err) { /* ignore */ }
+    }
+    var now = Date.now();
+    d.v = (e.clientY - d.lastY) / Math.max(1, now - d.lastT);
+    d.lastY = e.clientY; d.lastT = now;
+    d.dy = Math.max(0, dy);
+    d.sheet.style.transform = "translateY(" + d.dy + "px)";
+    var progress = clamp(d.dy / d.sheet.offsetHeight, 0, 1);
+    d.overlay.style.backgroundColor = "rgba(20, 18, 15, " + (OVERLAY_ALPHA * (1 - progress)) + ")";
+  });
+
+  function endSheetDrag(e) {
+    var d = sheetDrag;
+    if (!d || e.pointerId !== d.pid) return;
+    sheetDrag = null;
+    if (!d.active) return;
+    suppressClickUntil = Date.now() + 400;
+    var h = d.sheet.offsetHeight;
+    var close = e.type !== "pointercancel" && (d.dy > h * 0.3 || (d.v > 0.5 && d.dy > 20));
+    if (close) {
+      settle([d.sheet, d.overlay], function () {
+        d.sheet.style.transform = "translateY(" + (h + 40) + "px)";
+        d.overlay.style.backgroundColor = "rgba(20, 18, 15, 0)";
+      }, function () {
+        ui.modal = null;
+        renderModal();
+      }, 220);
+    } else {
+      settle([d.sheet, d.overlay], function () {
+        d.sheet.style.transform = "";
+        d.overlay.style.backgroundColor = "";
+      }, null, 220);
+    }
+  }
+  document.addEventListener("pointerup", endSheetDrag);
+  document.addEventListener("pointercancel", endSheetDrag);
+
+  /* --- 2. 種目の詳細画面で、左端からスワイプして戻る --- */
+
+  var EDGE_ZONE = 24;
+  var edgeDrag = null;
+  var edgeSettling = false; // 戻るアニメーション中は次のスワイプを受け付けない
+
+  function edgeSwipeAvailable() {
+    return ui.tab === "exercises" && !!ui.exerciseDetailId && !ui.modal;
+  }
+
+  // 戻った先の画面を、スワイプ中に後ろに見せるために描いておく
+  function renderBackTargetHtml() {
+    var saved = { tab: ui.tab, id: ui.exerciseDetailId, ret: ui.detailReturnTab, flash: ui.logFlash };
+    try {
+      ui.exerciseDetailId = null;
+      if (saved.ret && saved.ret !== "exercises") ui.tab = saved.ret;
+      if (ui.tab === "log") return renderLogTab();
+      if (ui.tab === "history") return renderHistoryTab();
+      if (ui.tab === "stats") return renderStatsTab();
+      if (ui.tab === "bodyweight") return renderBodyWeightTab();
+      return renderExercisesTab();
+    } catch (err) {
+      return "";
+    } finally {
+      ui.tab = saved.tab; ui.exerciseDetailId = saved.id; ui.detailReturnTab = saved.ret; ui.logFlash = saved.flash;
+    }
+  }
+
+  function startEdgeSwipe(d) {
+    var view = document.getElementById("view");
+    var app = view.parentNode;
+    var appRect = app.getBoundingClientRect();
+    var top = document.querySelector(".topbar").getBoundingClientRect().bottom;
+    var bottom = document.getElementById("tabbar").getBoundingClientRect().top;
+    var under = document.createElement("div");
+    under.className = "swipe-underlay";
+    under.style.left = appRect.left + "px";
+    under.style.width = appRect.width + "px";
+    under.style.top = Math.max(0, top) + "px";
+    under.style.height = Math.max(0, bottom - top) + "px";
+    var main = document.createElement("main");
+    main.innerHTML = renderBackTargetHtml();
+    main.querySelectorAll("[id]").forEach(function (el) { el.removeAttribute("id"); });
+    var dim = document.createElement("div");
+    dim.className = "swipe-underlay-dim";
+    under.appendChild(main);
+    under.appendChild(dim);
+    document.body.appendChild(under);
+    view.classList.add("is-swiping");
+    d.view = view; d.under = under; d.underMain = main; d.dim = dim; d.width = view.offsetWidth;
+  }
+
+  function applyEdgeSwipe(d) {
+    var p = clamp(d.dx / d.width, 0, 1);
+    d.view.style.transform = "translateX(" + d.dx + "px)";
+    d.underMain.style.transform = "translateX(" + (-30 * (1 - p)) + "%)";
+    d.dim.style.opacity = String(0.12 * (1 - p));
+  }
+
+  function cleanupEdgeSwipe(d) {
+    d.view.classList.remove("is-swiping");
+    d.view.style.transform = "";
+    if (d.under.parentNode) d.under.parentNode.removeChild(d.under);
+  }
+
+  document.addEventListener("touchstart", function (e) {
+    if (edgeDrag || edgeSettling || e.touches.length !== 1 || !edgeSwipeAvailable()) return;
+    var t = e.touches[0];
+    var appLeft = document.querySelector(".app").getBoundingClientRect().left;
+    if (t.clientX - appLeft > EDGE_ZONE) return;
+    edgeDrag = { x0: t.clientX, y0: t.clientY, dx: 0, active: false, lastX: t.clientX, lastT: Date.now(), v: 0 };
+  }, { passive: true });
+
+  document.addEventListener("touchmove", function (e) {
+    var d = edgeDrag;
+    if (!d) return;
+    var t = e.touches[0];
+    var dx = t.clientX - d.x0, dy = t.clientY - d.y0;
+    if (!d.active) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (dx <= Math.abs(dy)) { edgeDrag = null; return; } // 縦スクロールはそのまま
+      d.active = true;
+      startEdgeSwipe(d);
+    }
+    e.preventDefault();
+    var now = Date.now();
+    d.v = (t.clientX - d.lastX) / Math.max(1, now - d.lastT);
+    d.lastX = t.clientX; d.lastT = now;
+    d.dx = Math.max(0, dx);
+    applyEdgeSwipe(d);
+  }, { passive: false });
+
+  function endEdgeSwipe(e) {
+    var d = edgeDrag;
+    if (!d) return;
+    edgeDrag = null;
+    if (!d.active) return;
+    var back = e.type !== "touchcancel" && (d.dx > d.width * 0.35 || (d.v > 0.4 && d.dx > 30));
+    edgeSettling = true;
+    settle([d.view, d.underMain, d.dim], function () {
+      if (back) {
+        d.view.style.transform = "translateX(" + d.width + "px)";
+        d.underMain.style.transform = "translateX(0)";
+        d.dim.style.opacity = "0";
+      } else {
+        d.view.style.transform = "translateX(0)";
+        d.underMain.style.transform = "translateX(-30%)";
+        d.dim.style.opacity = "0.12";
+      }
+    }, function () {
+      if (back) handleAction("back-to-exercise-list", d.view, null);
+      cleanupEdgeSwipe(d);
+      edgeSettling = false;
+    }, 250);
+  }
+  document.addEventListener("touchend", endEdgeSwipe);
+  document.addEventListener("touchcancel", endEdgeSwipe);
+
+  /* --- 3. セットの行を左にスワイプして削除 --- */
+
+  var SWIPE_OPEN_W = 88;
+  var openSwipeRow = null; // 削除ボタンが出ている行の .swipe-row-content
+  var rowDrag = null;
+
+  function setRowOffset(content, x, animate, done) {
+    if (animate) settle([content], function () { content.style.transform = x ? "translateX(" + x + "px)" : ""; }, done, 200);
+    else content.style.transform = x ? "translateX(" + x + "px)" : "";
+  }
+
+  function closeOpenSwipeRow() {
+    if (openSwipeRow && document.body.contains(openSwipeRow)) setRowOffset(openSwipeRow, 0, true);
+    openSwipeRow = null;
+  }
+
+  document.addEventListener("pointerdown", function (e) {
+    if (e.button !== 0) return;
+    var content = e.target.closest && e.target.closest(".swipe-row-content");
+    if (openSwipeRow && !document.body.contains(openSwipeRow)) openSwipeRow = null;
+    // 別の場所を触ったら、開いている行を閉じる（そのタップ自体は無視する）
+    if (openSwipeRow && content !== openSwipeRow) {
+      var onAction = e.target.closest(".swipe-row-action") &&
+        e.target.closest(".swipe-row") === openSwipeRow.parentNode;
+      if (!onAction) {
+        closeOpenSwipeRow();
+        suppressClickUntil = Date.now() + 600;
+        return;
+      }
+    }
+    if (!content) return;
+    rowDrag = { content: content, pid: e.pointerId, x0: e.clientX, y0: e.clientY,
+      base: content === openSwipeRow ? -SWIPE_OPEN_W : 0, off: 0, active: false,
+      lastX: e.clientX, lastT: Date.now(), v: 0 };
+    rowDrag.off = rowDrag.base;
+  });
+
+  document.addEventListener("pointermove", function (e) {
+    var d = rowDrag;
+    if (!d || e.pointerId !== d.pid) return;
+    var dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+    if (!d.active) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dx) <= Math.abs(dy)) { rowDrag = null; return; }
+      d.active = true;
+      try { d.content.setPointerCapture(d.pid); } catch (err) { /* ignore */ }
+    }
+    var now = Date.now();
+    d.v = (e.clientX - d.lastX) / Math.max(1, now - d.lastT);
+    d.lastX = e.clientX; d.lastT = now;
+    var off = d.base + dx;
+    if (off > 0) off = off / 4; // 右には少しだけ引っぱれる
+    d.off = Math.max(off, -d.content.offsetWidth);
+    setRowOffset(d.content, d.off, false);
+  });
+
+  function endRowDrag(e) {
+    var d = rowDrag;
+    if (!d || e.pointerId !== d.pid) return;
+    rowDrag = null;
+    if (!d.active) {
+      // 開いている行をタップしたら閉じるだけ
+      if (d.base !== 0) { closeOpenSwipeRow(); suppressClickUntil = Date.now() + 600; }
+      return;
+    }
+    suppressClickUntil = Date.now() + 400;
+    var w = d.content.offsetWidth;
+    if (e.type === "pointercancel") { setRowOffset(d.content, d.base, true); return; }
+    if (d.off < -w * 0.6) {
+      // 大きくスワイプしたら、そのまま削除
+      var actionBtn = d.content.parentNode.querySelector(".swipe-row-action");
+      openSwipeRow = null;
+      setRowOffset(d.content, -w, true, function () { handleAction(actionBtn.getAttribute("data-action"), actionBtn, null); });
+    } else if (d.off < -SWIPE_OPEN_W / 2 && d.v < 0.4) {
+      if (openSwipeRow && openSwipeRow !== d.content) closeOpenSwipeRow();
+      openSwipeRow = d.content;
+      setRowOffset(d.content, -SWIPE_OPEN_W, true);
+    } else {
+      if (openSwipeRow === d.content) openSwipeRow = null;
+      setRowOffset(d.content, 0, true);
+    }
+  }
+  document.addEventListener("pointerup", endRowDrag);
+  document.addEventListener("pointercancel", endRowDrag);
 
   document.addEventListener("click", function (e) {
     var el = e.target.closest("[data-action]");
