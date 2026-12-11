@@ -4,9 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>トレログ</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="トレログ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#eceae3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#201d18" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="fonts/fonts.css">
 
 <style>
   :root {
@@ -1192,6 +1198,29 @@
   "use strict";
   var STORAGE_KEY = "iron-log:v1";
 
+  /* ---------------- native (Capacitor) ----------------
+     アプリとして動いているときだけ iPhone の機能を使う。
+     ブラウザで開いたときは今までどおりの動きになる。 */
+
+  var IS_NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+
+  function nativePlugin(name) {
+    if (!IS_NATIVE || !window.Capacitor.Plugins) return null;
+    return window.Capacitor.Plugins[name] || null;
+  }
+
+  function haptic(kind) {
+    var H = nativePlugin("Haptics");
+    try {
+      if (H) {
+        if (kind === "success") H.notification({ type: "SUCCESS" });
+        else H.impact({ style: "LIGHT" });
+      } else if (kind === "success" && navigator.vibrate) {
+        navigator.vibrate([200, 120, 200]);
+      }
+    } catch (e) { /* ignore */ }
+  }
+
   var DEFAULT_EXERCISES = [
     { name: "ベンチプレス", part: "胸" },
     { name: "スクワット", part: "脚" },
@@ -1370,7 +1399,56 @@
 
   function onRestTimerComplete() {
     if (state.settings.soundEnabled) playBeep();
-    if (navigator.vibrate) { try { navigator.vibrate([200, 120, 200]); } catch (e) { /* ignore */ } }
+    haptic("success");
+  }
+
+  // アプリが裏にいても休憩の終わりを知らせるため、終了時刻にローカル通知を予約する
+  var REST_NOTIFICATION_ID = 1001;
+  var notifPermissionAsked = false;
+
+  // 休憩タイマーが動いている間は画面を消さない（Web 版。アプリ版は通知で知らせる）
+  var wakeLock = null;
+
+  function syncWakeLock() {
+    if (IS_NATIVE || !("wakeLock" in navigator)) return;
+    if (ui.restTimer.running && !document.hidden) {
+      if (wakeLock) return;
+      wakeLock = "pending";
+      navigator.wakeLock.request("screen").then(function (lock) {
+        wakeLock = lock;
+        lock.addEventListener("release", function () { if (wakeLock === lock) wakeLock = null; });
+        if (!ui.restTimer.running) syncWakeLock(); // 待っている間に止められていたら離す
+      }).catch(function () { wakeLock = null; });
+    } else if (wakeLock && wakeLock !== "pending") {
+      var l = wakeLock;
+      wakeLock = null;
+      l.release().catch(function () { /* ignore */ });
+    }
+  }
+
+  function syncRestNotification() {
+    syncWakeLock();
+    var LN = nativePlugin("LocalNotifications");
+    if (!LN) return;
+    var rt = ui.restTimer;
+    LN.cancel({ notifications: [{ id: REST_NOTIFICATION_ID }] }).catch(function () { /* ignore */ }).then(function () {
+      if (!rt.running || !rt.endAt || rt.endAt - Date.now() < 1000) return;
+      var schedule = function () {
+        return LN.schedule({ notifications: [{
+          id: REST_NOTIFICATION_ID,
+          title: "休憩終了",
+          body: "次のセットを始めましょう",
+          sound: "default",
+          schedule: { at: new Date(rt.endAt), allowWhileIdle: true }
+        }] });
+      };
+      var ready = notifPermissionAsked ? Promise.resolve() : LN.requestPermissions().catch(function () { /* ignore */ });
+      notifPermissionAsked = true;
+      return ready.then(function () {
+        // 許可を待っている間に止められていたら予約しない
+        if (rt.running && rt.endAt && rt.endAt - Date.now() >= 1000) return schedule();
+      });
+    }).catch(function () { /* ignore */ });
   }
 
   function toggleSound() {
@@ -1387,6 +1465,7 @@
     ui.restTimer.running = true;
     ui.restTimer.completed = false;
     ensureTicking();
+    syncRestNotification();
   }
 
   function pauseRestTimer() {
@@ -1395,6 +1474,7 @@
       ui.restTimer.running = false;
     }
     maybeStopTicking();
+    syncRestNotification();
   }
 
   function resetRestTimer() {
@@ -1403,6 +1483,7 @@
     ui.restTimer.remaining = ui.restTimer.duration;
     ui.restTimer.endAt = null;
     maybeStopTicking();
+    syncRestNotification();
   }
 
   function setRestPreset(sec) {
@@ -1414,6 +1495,7 @@
     } else {
       ui.restTimer.endAt = null;
     }
+    syncRestNotification();
   }
 
   function adjustRestTimer(deltaSec) {
@@ -1425,6 +1507,7 @@
       ui.restTimer.remaining = Math.max(0, ui.restTimer.remaining + deltaSec);
     }
     ui.restTimer.duration = Math.max(ui.restTimer.duration, ui.restTimer.remaining, 5);
+    syncRestNotification();
   }
 
   function tick() {
@@ -1435,6 +1518,7 @@
         ui.restTimer.remaining = 0;
         ui.restTimer.running = false;
         ui.restTimer.completed = true;
+        syncWakeLock();
         onRestTimerComplete();
         render();
       } else {
@@ -1480,11 +1564,51 @@
     return defaultState();
   }
 
+  // アプリでは localStorage が消えることがあるので、Preferences（アプリ用の保存場所）にも同じものを書く。
+  // 起動時の読み込みが終わるまでは Preferences に書かない（空のデータで上書きしないため）
+  var nativeRestoreDone = !IS_NATIVE;
+  var savedBeforeRestore = false;
+
   function saveState() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ }
+    var json = JSON.stringify(state);
+    try { localStorage.setItem(STORAGE_KEY, json); } catch (e) { /* storage unavailable */ }
+    if (!nativeRestoreDone) { savedBeforeRestore = true; return; }
+    var P = nativePlugin("Preferences");
+    if (P) P.set({ key: STORAGE_KEY, value: json }).catch(function () { /* ignore */ });
   }
 
+  var hadLocalData = false;
+  try { hadLocalData = !!localStorage.getItem(STORAGE_KEY); } catch (e) { /* ignore */ }
   var state = loadState();
+
+  // 起動時: Preferences に保存があればそれを正とする。無ければ今の localStorage の中身を移す
+  function restoreFromNativeStorage() {
+    var P = nativePlugin("Preferences");
+    if (!P) return;
+    function keepCurrent() {
+      nativeRestoreDone = true;
+      P.set({ key: STORAGE_KEY, value: JSON.stringify(state) }).catch(function () { /* ignore */ });
+    }
+    P.get({ key: STORAGE_KEY }).then(function (res) {
+      var raw = res && res.value;
+      if (!raw) { keepCurrent(); return; } // 初回: 今の localStorage の中身を移す
+      var local = null;
+      try { local = localStorage.getItem(STORAGE_KEY); } catch (e) { /* ignore */ }
+      if (raw === local) { nativeRestoreDone = true; return; }
+      // localStorage にデータがあって、読み込み中にもう操作されていたら、そちらを優先する
+      if (hadLocalData && savedBeforeRestore) { keepCurrent(); return; }
+      var parsed = null;
+      try { parsed = JSON.parse(raw); } catch (e) { keepCurrent(); return; }
+      if (!parsed || !Array.isArray(parsed.exercises) || !Array.isArray(parsed.sets)) { keepCurrent(); return; }
+      nativeRestoreDone = true;
+      state = migrateState(parsed);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+      primeBodyWeightEntry();
+      updateStopwatchDisplay();
+      if (state.stopwatch.running) ensureTicking();
+      render();
+    }).catch(function () { /* 読めなかったときは、この起動中は Preferences に書かない（上書きを防ぐ） */ });
+  }
 
   var ui = {
     tab: "log",
@@ -1627,6 +1751,7 @@
     saveState();
     ui.modal = null;
     render();
+    haptic("light");
     showUndoToast("セットを削除しました", function () {
       state.sets.splice(Math.min(idx, state.sets.length), 0, removed);
     });
@@ -1642,6 +1767,7 @@
     if (date === ui.bwDate) primeBodyWeightEntry();
     ui.modal = null;
     render();
+    haptic("light");
     showUndoToast("体重の記録を削除しました", function () {
       if (bodyWeightOn(removed.date)) return; // 同じ日の記録がもう入っていたら戻さない
       state.bodyWeights.splice(Math.min(idx, state.bodyWeights.length), 0, removed);
@@ -2143,7 +2269,7 @@
     var html = '<div class="settings-card">';
     html += '<h2 class="section-title" style="margin:0;">データ管理</h2>';
     html += '<div class="settings-row"><span class="settings-row-label">バックアップ（エクスポート）</span>';
-    html += '<button class="btn-secondary" data-action="export-download">ファイルとしてダウンロード</button>';
+    html += '<button class="btn-secondary" data-action="export-download">' + (IS_NATIVE ? "ファイルとして保存・共有" : "ファイルとしてダウンロード") + '</button>';
     html += '<textarea class="data-textarea" id="export-textarea" readonly>' + escapeHtml(json) + '</textarea>';
     html += '<button class="btn-text" data-action="export-copy" style="align-self:center;">テキストをコピー</button>';
     html += '</div>';
@@ -2611,6 +2737,31 @@
   function downloadBackup() {
     var filename = "torelog-backup-" + todayStr() + ".json";
     var text = JSON.stringify(state, null, 2);
+    var FS = nativePlugin("Filesystem"), Share = nativePlugin("Share");
+    if (FS && Share) {
+      // アプリでは一時フォルダにファイルを書いて、iOS の共有シートで保存・送信してもらう
+      FS.writeFile({ path: filename, data: text, directory: "CACHE", encoding: "utf8" }).then(function (res) {
+        return Share.share({ title: "トレログのバックアップ", files: [res.uri], dialogTitle: "バックアップを保存" });
+      }).catch(function (err) {
+        var msg = String((err && err.message) || err || "");
+        if (/cancel/i.test(msg)) return;
+        showToast("保存できませんでした。下のテキストをコピーしてください");
+      });
+      return;
+    }
+    // スマホのブラウザ・ホーム画面版では、共有シートで「ファイル」などに保存してもらう
+    var isTouch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    if (isTouch && navigator.share && navigator.canShare && typeof File === "function") {
+      var file = null;
+      try { file = new File([text], filename, { type: "application/json" }); } catch (e) { file = null; }
+      if (file && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: "トレログのバックアップ" }).catch(function (err) {
+          if (err && err.name === "AbortError") return;
+          downloadViaBlob(filename, text);
+        });
+        return;
+      }
+    }
     if (window.claude && window.claude.use) {
       window.claude.use("downloads").then(function (downloads) {
         if (!downloads) { downloadViaBlob(filename, text); return; }
@@ -2707,6 +2858,7 @@
       ui.logFlash = true;
       if (prevMaxE1rm !== null && newE1rm > prevMaxE1rm) showToast("自己ベスト更新！ " + dispW(newWeightKg) + unitLabel() + '×' + newReps + '回');
       else showToast("記録しました");
+      haptic("light");
       render();
     } else if (action === "delete-set" || action === "swipe-delete-set") {
       openSwipeRow = null;
@@ -3404,11 +3556,23 @@
 
   document.addEventListener("visibilitychange", function () {
     if (!document.hidden) tick();
+    syncWakeLock(); // 画面を離れると解除されるので、戻ってきたら取り直す
   });
 
   updateStopwatchDisplay();
   if (state.stopwatch.running) ensureTicking();
   render();
+  restoreFromNativeStorage();
+
+  // Web 版: 圏外でも開けるようにする ＆ ブラウザにデータを消さないよう頼む
+  if (!IS_NATIVE && /^https?:$/.test(location.protocol)) {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(function () { /* ignore */ });
+    }
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persist().catch(function () { /* ignore */ });
+    }
+  }
 })();
 </script>
 
