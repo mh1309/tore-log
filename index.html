@@ -1140,6 +1140,10 @@
     font-size: 0.9rem;
   }
 
+  /* 日付カードを左右にスワイプして前日・翌日へ */
+  .date-nav { touch-action: pan-y; overflow: hidden; }
+  .date-nav .date-label.is-settling { transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.18s ease; }
+
   /* 元に戻すボタン付きのトースト */
   .toast.has-action { display: flex; align-items: center; gap: 14px; padding: 6px 8px 6px 20px; }
   .toast-action {
@@ -3457,6 +3461,71 @@
   }
   document.addEventListener("pointerup", endRowDrag);
   document.addEventListener("pointercancel", endRowDrag);
+
+  /* --- 4. 日付カードを左右にスワイプして前日・翌日へ --- */
+
+  var dateDrag = null;
+
+  document.addEventListener("pointerdown", function (e) {
+    if (e.button !== 0 || dateDrag) return;
+    var nav = e.target.closest && e.target.closest(".date-nav");
+    if (!nav) return;
+    var btns = nav.querySelectorAll(".date-nav-btn");
+    var label = nav.querySelector(".date-label");
+    if (btns.length < 2 || !label) return;
+    dateDrag = { nav: nav, label: label, prev: btns[0], next: btns[btns.length - 1], pid: e.pointerId,
+      x0: e.clientX, y0: e.clientY, dx: 0, active: false, lastX: e.clientX, lastT: Date.now(), v: 0 };
+  });
+
+  document.addEventListener("pointermove", function (e) {
+    var d = dateDrag;
+    if (!d || e.pointerId !== d.pid) return;
+    var dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+    if (!d.active) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dx) <= Math.abs(dy)) { dateDrag = null; return; }
+      d.active = true;
+      try { d.nav.setPointerCapture(d.pid); } catch (err) { /* ignore */ }
+    }
+    var now = Date.now();
+    d.v = (e.clientX - d.lastX) / Math.max(1, now - d.lastT);
+    d.lastX = e.clientX; d.lastT = now;
+    // 左（翌日）へ行けないとき（今日）は、少しだけ引っぱれるようにする
+    d.dx = (dx < 0 && d.next.disabled) ? dx / 4 : dx;
+    d.label.style.transform = "translateX(" + d.dx + "px)";
+    d.label.style.opacity = String(1 - Math.min(0.6, Math.abs(d.dx) / 200));
+  });
+
+  function endDateDrag(e) {
+    var d = dateDrag;
+    if (!d || e.pointerId !== d.pid) return;
+    dateDrag = null;
+    if (!d.active) return;
+    suppressClickUntil = Date.now() + 400;
+    var goNext = d.dx < 0 && !d.next.disabled && (d.dx < -50 || (d.v < -0.4 && d.dx < -20));
+    var goPrev = d.dx > 0 && (d.dx > 50 || (d.v > 0.4 && d.dx > 20));
+    if (e.type === "pointercancel" || (!goNext && !goPrev)) {
+      settle([d.label], function () { d.label.style.transform = ""; d.label.style.opacity = ""; }, null, 180);
+      return;
+    }
+    var dir = goNext ? -1 : 1; // 画面上で動く向き
+    var w = d.nav.offsetWidth;
+    settle([d.label], function () {
+      d.label.style.transform = "translateX(" + (dir * w * 0.5) + "px)";
+      d.label.style.opacity = "0";
+    }, function () {
+      var btn = goNext ? d.next : d.prev;
+      handleAction(btn.getAttribute("data-action"), btn, null);
+      // 新しい日付を反対側から入れる
+      var newLabel = document.querySelector(".date-nav .date-label");
+      if (!newLabel) return;
+      newLabel.style.transform = "translateX(" + (-dir * w * 0.3) + "px)";
+      newLabel.style.opacity = "0";
+      settle([newLabel], function () { newLabel.style.transform = ""; newLabel.style.opacity = ""; }, null, 180);
+    }, 160);
+  }
+  document.addEventListener("pointerup", endDateDrag);
+  document.addEventListener("pointercancel", endDateDrag);
 
   document.addEventListener("click", function (e) {
     var el = e.target.closest("[data-action]");
